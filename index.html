@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
 <style>
 /* =====================================================================
-   VZHĽAD (CSS)  –  Produkt by René Štefánik
+   VZHĽAD (CSS)  –  Vytvoril René Štefánik
    Farby meníš len v :root nižšie. Všetko ostatné sa prispôsobí samo.
    --bg pozadie | --card1/--card2 panely | --gold hlavná farba | --ember akcent
    ===================================================================== */
@@ -45,6 +45,12 @@ h2{font-size:1.15rem;font-weight:600}
 section,.mb{background:linear-gradient(160deg,var(--card1),var(--card2));border:1px solid var(--line);
   border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px #0007,inset 0 1px 0 #ffffff14}
 section h2{margin-bottom:10px;color:var(--gold)}
+
+/* Prepínač jazyka (hore na štartovacej obrazovke) */
+.langbar{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.langbar button{padding:8px 14px;border-radius:20px;background:var(--btn);border:1px solid var(--line);font-weight:600;transition:transform .12s,background .2s}
+.langbar button.on{background:linear-gradient(180deg,var(--gold),var(--amber));color:#2a1a08;box-shadow:0 0 16px #f5c76a66}
+.langbar button:active{transform:scale(.95)}
 
 /* Výber čísel a prepínače */
 .seg{display:flex;gap:6px;flex-wrap:wrap}
@@ -177,30 +183,165 @@ body::after{background:#a52a2a;bottom:-28vmax;right:-22vmax;animation-delay:-9s}
 <body>
 <div id="app"><div id="pb"></div><div id="v"></div></div>
 <div id="m" hidden></div>
-<footer>Produkt by <b>René Štefánik</b></footer>
+<footer id="ft"></footer>
 
-<!-- DATABÁZA OTÁZOK je v samostatnom súbore otazky.js (musí byť v tom istom priečinku) -->
-<script src="otazky.js"></script>
+<!-- DATABÁZY OTÁZOK: jeden súbor na jazyk (musia byť v tom istom priečinku ako quiz.html).
+     Nový jazyk = nový súbor otazky_xx.js + riadok sem + riadok v LANGS + blok v slovníku T nižšie. -->
+<script src="otazky_sk.js"></script>
+<script src="otazky_en.js"></script>
 
 <!-- SLEDOVANIE NÁVŠTEVNOSTI (GoatCounter): zmeň "renestefanik" len ak zmeníš svoj Code v GoatCounter -->
-<script data-goatcounter="https://renestefanik.goatcounter.com/count"
-        async src="https://gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://renestefanik.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
 <script>
 /* =====================================================================
-   KÓD HRY  –  otázky sa už NEUPRAVUJÚ tu, ale v súbore otazky.js
+   KÓD HRY  –  otázky sú v súboroch otazky_sk.js, otazky_en.js ...
    ===================================================================== */
 const $=s=>document.querySelector(s),
   esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-/* Kontrola, či sa databáza načítala */
-if(typeof QUESTIONS==="undefined"){
-  document.getElementById("v").innerHTML='<section><h2>⚠️ Chýba databáza otázok</h2><p class=sub>Súbor <b>otazky.js</b> musí byť v tom istom priečinku ako quiz.html.</p></section>';
-  throw new Error("otazky.js sa nenačítal");
-}
+/* ZOZNAM JAZYKOV: code = kód jazyka (rovnaký ako v otazky_xx.js), name = názov v prepínači, flag = vlajka.
+   Prepínač sa vykreslí sám, ukáže sa len pre jazyky, ktorých databáza sa načítala. */
+const LANGS=[
+  {code:"sk",name:"Slovenčina",flag:"🇸🇰"},
+  {code:"en",name:"English",flag:"🇬🇧"}
+];
 
-/* IKONY KATEGÓRIÍ: "Názov kategórie":"emoji". Bez ikony sa použije 🎯. Sem pridaj ikony nových kategórií. */
-const ICON={"Geografia":"🌍","História":"🏛️","Veda":"🔬","Šport":"⚽","Zábava":"🎬"};
+/* SLOVNÍK TEXTOV ROZHRANIA: pre každý jazyk rovnaké kľúče. {x} sú zástupné značky pre hodnoty.
+   pts = funkcia na správny tvar slova "bod" podľa počtu. cat = názvy kategórií podľa ich kódu. */
+const T={
+  sk:{
+    title:"Kvíz súboj",
+    sub:"Kto vie najviac? Otázok v databáze: {n}",
+    language:"Jazyk",
+    players:"Počet hráčov",
+    player:"Hráč {n}",
+    settings:"Nastavenia hry",
+    rounds:"Počet kôl (v každom kole si zahrá každý hráč)",
+    rules:"Pravidlá",
+    timer:"⏱️ Časovač na otázku",
+    secs:"Sekúnd na odpoveď",
+    timeBonus:"⚡ Bonus +1 za rýchlu odpoveď",
+    penalty:"➖ Mínus bod za zlú odpoveď",
+    streak:"🔥 Bonus +1 za každú tretiu správnu v rade",
+    lifeline:"✂️ Pomoc 50:50 (1× na hráča)",
+    shuffle:"🔀 Miešať poradie odpovedí",
+    sound:"🔊 Zvuky",
+    categories:"Kategórie",
+    start:"Začať hru",
+    custom:"✏️ Vlastné otázky",
+    round:"Kolo {a} z {b}",
+    pick:"{e} {name}, vyber si otázku",
+    hint:"1 bod je ľahká otázka, 2 body stredná, 3 body ťažká. Malé číslo ukazuje, koľko otázok ešte zostáva.",
+    ll:"✂️ 50:50 (zostáva {n})",
+    timeUp:"⏰ Čas vypršal",
+    correct:"Správne!",
+    wrong:"Nesprávne",
+    minus:" mínus bod",
+    fast:" ⚡ rýchlo +1",
+    series:" 🔥 séria +1",
+    next:"Ďalej",
+    tie:"Remíza!",
+    wins:"{name} vyhráva!",
+    correctN:"{n} správne",
+    again:"Hrať znova",
+    back:"Späť do nastavení",
+    cTitle:"Vlastné otázky",
+    cAdd:"Pridaj otázku",
+    cCat:"Kategória",
+    cDiff1:"1 bod (ľahká)",
+    cDiff2:"2 body (stredná)",
+    cDiff3:"3 body (ťažká)",
+    cQ:"Znenie otázky",
+    cAns:"Odpoveď {l}",
+    cAnsOk:" (označená kruhom je správna)",
+    cAddBtn:"Pridať otázku",
+    cIO:"Import a export (JSON)",
+    cSave:"Uložiť JSON",
+    cClose:"Zavrieť",
+    cCount:"Vlastných otázok: {n}",
+    cFill:"Vyplň kategóriu, otázku aj všetky štyri odpovede.",
+    cAdded:"Pridané. Vlastných otázok: {n}",
+    cSaved:"Uložené. Vlastných otázok: {n}",
+    cBad:"JSON nie je platný. Každá otázka potrebuje c, p (1 až 3), q, a (4 odpovede) a k (0 až 3).",
+    madeBy:"Vytvoril",
+    pts:n=>n==1?"bod":(n>=2&&n<=4?"body":"bodov"),
+    cat:{geo:"Geografia",history:"História",science:"Veda",sport:"Šport",fun:"Zábava"}
+  },
+  en:{
+    title:"Quiz Duel",
+    sub:"Who knows the most? Questions in the database: {n}",
+    language:"Language",
+    players:"Number of players",
+    player:"Player {n}",
+    settings:"Game settings",
+    rounds:"Number of rounds (every player plays once per round)",
+    rules:"Rules",
+    timer:"⏱️ Timer per question",
+    secs:"Seconds to answer",
+    timeBonus:"⚡ +1 bonus for a fast answer",
+    penalty:"➖ Lose a point for a wrong answer",
+    streak:"🔥 +1 bonus for every third correct answer in a row",
+    lifeline:"✂️ 50:50 lifeline (1× per player)",
+    shuffle:"🔀 Shuffle answer order",
+    sound:"🔊 Sounds",
+    categories:"Categories",
+    start:"Start game",
+    custom:"✏️ Custom questions",
+    round:"Round {a} of {b}",
+    pick:"{e} {name}, pick a question",
+    hint:"1 point is an easy question, 2 medium, 3 hard. The small number shows how many questions are left.",
+    ll:"✂️ 50:50 ({n} left)",
+    timeUp:"⏰ Time's up",
+    correct:"Correct!",
+    wrong:"Wrong",
+    minus:" minus point",
+    fast:" ⚡ fast +1",
+    series:" 🔥 streak +1",
+    next:"Next",
+    tie:"It's a tie!",
+    wins:"{name} wins!",
+    correctN:"{n} correct",
+    again:"Play again",
+    back:"Back to settings",
+    cTitle:"Custom questions",
+    cAdd:"Add a question",
+    cCat:"Category",
+    cDiff1:"1 point (easy)",
+    cDiff2:"2 points (medium)",
+    cDiff3:"3 points (hard)",
+    cQ:"Question text",
+    cAns:"Answer {l}",
+    cAnsOk:" (the circled one is correct)",
+    cAddBtn:"Add question",
+    cIO:"Import and export (JSON)",
+    cSave:"Save JSON",
+    cClose:"Close",
+    cCount:"Custom questions: {n}",
+    cFill:"Fill in the category, the question and all four answers.",
+    cAdded:"Added. Custom questions: {n}",
+    cSaved:"Saved. Custom questions: {n}",
+    cBad:"Invalid JSON. Every question needs c, p (1 to 3), q, a (4 answers) and k (0 to 3).",
+    madeBy:"Created by",
+    pts:n=>n==1?"point":"points",
+    cat:{geo:"Geography",history:"History",science:"Science",sport:"Sports",fun:"Entertainment"}
+  }
+};
+
+/* IKONY KATEGÓRIÍ podľa kódu kategórie (spoločné pre všetky jazyky). Bez ikony sa použije 🎯. */
+const ICON={geo:"🌍",history:"🏛️",science:"🔬",sport:"⚽",fun:"🎬"};
+
+/* DATABÁZA OTÁZOK: každý súbor otazky_xx.js dopĺňa QUESTIONS_DB.xx = [...] */
+const DB=window.QUESTIONS_DB||{};
+
+/* Jazyky, ktorých databáza sa reálne načítala */
+const avail=()=>LANGS.filter(l=>Array.isArray(DB[l.code])&&DB[l.code].length);
+
+/* Kontrola, či sa načítala aspoň jedna databáza */
+if(!avail().length){
+  document.getElementById("v").innerHTML='<section><h2>⚠️ Chýba databáza otázok / Question database missing</h2><p class=sub>Súbory <b>otazky_sk.js</b>, <b>otazky_en.js</b> musia byť v tom istom priečinku ako quiz.html.<br>The files <b>otazky_sk.js</b>, <b>otazky_en.js</b> must be in the same folder as quiz.html.</p></section>';
+  throw new Error("databáza otázok sa nenačítala");
+}
 
 /* HRÁČI: AV = emoji hráčov, COL = ich farby (poradie 1. až 6. hráč) */
 const AV=["🦊","🐼","🐸","🦄","🐙","🦁"],
@@ -210,22 +351,71 @@ const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){retu
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 /* PREDVOLENÉ NASTAVENIA (hra si pamätá posledné zvolené):
-   n = počet hráčov | rounds = počet kôl | timer = časovač | secs = sekúnd na otázku
+   lang = jazyk | n = počet hráčov | rounds = počet kôl | timer = časovač | secs = sekúnd na otázku
    timeBonus = bonus za rýchlosť | penalty = mínus bod | streak = bonus za sériu
    shuffle = miešanie odpovedí | lifeline = pomoc 50:50 | sound = zvuky */
-let S=Object.assign({n:2,names:[],timer:true,secs:20,rounds:5,timeBonus:true,penalty:false,streak:true,shuffle:true,lifeline:true,sound:true,cats:null},ld("kviz_S",{}));
-let custom=ld("kviz_C",[]),G=null;
-const all=()=>QUESTIONS.concat(custom),
+let S=Object.assign({lang:null,n:2,names:[],timer:true,secs:20,rounds:5,timeBonus:true,penalty:false,streak:true,shuffle:true,lifeline:true,sound:true,cats:null},ld("kviz_S",{}));
+
+/* Určí jazyk pri prvom spustení: podľa jazyka prehliadača, inak angličtina (alebo prvý dostupný) */
+function detectLang(){
+  const a=avail().map(l=>l.code),b=(navigator.language||"en").slice(0,2).toLowerCase();
+  return a.includes(b)?b:(a.includes("en")?"en":a[0])
+}
+if(!avail().some(l=>l.code==S.lang))S.lang=detectLang();
+
+/* PREKLAD: t("kľúč",{x:hodnota}) vráti text v aktívnom jazyku (záloha: angličtina, potom samotný kľúč) */
+const t=(k,v)=>{
+  let s=(T[S.lang]&&T[S.lang][k])??T.en[k]??k;
+  return v?String(s).replace(/\{(\w+)\}/g,(m,x)=>v[x]??m):s
+};
+/* Správny tvar slova "bod" pre aktívny jazyk */
+const pts=n=>((T[S.lang]&&T[S.lang].pts)||T.en.pts)(n);
+/* Názov kategórie podľa kódu; pri vlastnej kategórii (voľný text) sa zobrazí tak, ako je zadaná */
+const catName=c=>(T[S.lang]&&T[S.lang].cat&&T[S.lang].cat[c])||(T.en.cat&&T.en.cat[c])||c;
+/* Opačný smer: ak používateľ napíše názov známej kategórie, vráti jej kód */
+const catCode=txt=>{
+  const k=Object.keys(ICON).find(c=>catName(c).toLowerCase()==txt.toLowerCase());
+  return k||txt
+};
+
+/* VLASTNÉ OTÁZKY: ukladajú sa osobitne pre každý jazyk (kviz_C_sk, kviz_C_en ...) */
+const loadCustom=()=>ld("kviz_C_"+S.lang,[]);
+let custom,G=null;
+
+/* Jednorazový prenos starých vlastných otázok (kľúč kviz_C) do slovenčiny, názvy kategórií sa zmenia na kódy */
+(function migrate(){
+  try{
+    const old=localStorage.getItem("kviz_C");
+    if(old&&!localStorage.getItem("kviz_C_sk")){
+      const rev={};Object.entries(T.sk.cat).forEach(([k,v])=>rev[v.toLowerCase()]=k);
+      const arr=(JSON.parse(old)||[]).map(q=>Object.assign({},q,{c:rev[String(q.c).toLowerCase()]||q.c}));
+      localStorage.setItem("kviz_C_sk",JSON.stringify(arr));
+      localStorage.removeItem("kviz_C")
+    }
+  }catch(e){}
+})();
+custom=loadCustom();
+
+const all=()=>(DB[S.lang]||[]).concat(custom),
   cats=()=>[...new Set(all().map(q=>q.c))],
+  /* Vybrané kategórie platné pre aktuálny jazyk (ak nič nesedí, platia všetky) */
+  selCats=()=>{const cs=cats(),s=(S.cats||[]).filter(c=>cs.includes(c));return s.length?s:cs},
   save=()=>sv("kviz_S",S);
+
+/* PREPNUTIE JAZYKA ROZHRANIA: nastaví lang atribút, titulok stránky a podpis tvorcu */
+function applyLang(){
+  document.documentElement.lang=S.lang;
+  document.title=t("title");
+  $("#ft").innerHTML=`${esc(t("madeBy"))} <b>René Štefánik</b>`
+}
 
 /* ZVUKY: beep(frekvencia Hz, trvanie s, typ vlny). good() = správne, bad() = zle. Tu upravíš tóny. */
 let ac;
-function beep(f,d=.15,t="sine"){
+function beep(f,d=.15,tp="sine"){
   if(!S.sound)return;
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
     const o=ac.createOscillator(),g=ac.createGain();
-    o.type=t;o.frequency.value=f;g.gain.value=.12;
+    o.type=tp;o.frequency.value=f;g.gain.value=.12;
     o.connect(g);g.connect(ac.destination);o.start();
     g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}
 }
@@ -234,27 +424,31 @@ const good=()=>{beep(660,.12);setTimeout(()=>beep(880,.2),110)},
 const stop=()=>{clearInterval(G&&G.tm);clearTimeout(G&&G.nt)};
 
 /* Pomocné tlačidlá nastavení: tg = prepínač áno/nie, sg = výber z čísel */
-const tg=(k,t)=>`<button class="tg ${S[k]?"on":""}" data-a=tg data-k=${k}>${t}<i></i></button>`;
-const sg=(k,vals,t)=>`<div class=lbl>${t}</div><div class=seg>${vals.map(v=>`<button class="${S[k]==v?"on":""}" data-a=set data-k=${k} data-v=${v}>${v}</button>`).join("")}</div>`;
+const tg=(k,x)=>`<button class="tg ${S[k]?"on":""}" data-a=tg data-k=${k}>${x}<i></i></button>`;
+const sg=(k,vals,x)=>`<div class=lbl>${x}</div><div class=seg>${vals.map(v=>`<button class="${S[k]==v?"on":""}" data-a=set data-k=${k} data-v=${v}>${v}</button>`).join("")}</div>`;
 
-/* OBRAZOVKA NASTAVENÍ: tu pridáš ďalšie voľby (napr. tg("nazov","Text") vytvorí nový prepínač) */
+/* Prepínač jazyka (vykreslí sa len ak sú dostupné aspoň dva jazyky); cls = trieda obalu */
+const langSw=cls=>avail().length<2?"":`<div class="${cls}">${avail().map(l=>`<button class="${S.lang==l.code?"on":""}" data-a=lang data-v=${l.code}>${l.flag} ${l.name}</button>`).join("")}</div>`;
+
+/* OBRAZOVKA NASTAVENÍ: hore prepínač jazyka, tu pridáš ďalšie voľby (napr. tg("nazov","Text") vytvorí nový prepínač) */
 function setup(){
   G=null;$("#pb").innerHTML="";
-  const cs=cats(),sel=S.cats||cs;
-  $("#v").innerHTML=`<h1>Kvíz súboj</h1><p class=sub>Kto vie najviac? Otázok v databáze: ${all().length}</p>
- <section><h2>Počet hráčov</h2><div class=seg>${[1,2,3,4,5,6].map(n=>`<button class="${S.n==n?"on":""}" data-a=n data-v=${n}>${n}</button>`).join("")}</div>
- <div class=names>${[...Array(S.n)].map((_,i)=>`<label style="--c:${COL[i]}"><span>${AV[i]}</span><input maxlength=12 data-i=${i} placeholder="Hráč ${i+1}" value="${esc(S.names[i]||"")}"></label>`).join("")}</div></section>
- <section><h2>Nastavenia hry</h2>${sg("rounds",[3,5,10,15],"Počet kôl (v každom kole si zahrá každý hráč)")}
- <div class=lbl>Pravidlá</div>${tg("timer","⏱️ Časovač na otázku")}${S.timer?sg("secs",[10,20,30,45],"Sekúnd na odpoveď")+`<div class=lbl></div>`+tg("timeBonus","⚡ Bonus +1 za rýchlu odpoveď"):""}
- ${tg("penalty","➖ Mínus bod za zlú odpoveď")}${tg("streak","🔥 Bonus +1 za každú tretiu správnu v rade")}${tg("lifeline","✂️ Pomoc 50:50 (1× na hráča)")}${tg("shuffle","🔀 Miešať poradie odpovedí")}${tg("sound","🔊 Zvuky")}</section>
- <section><h2>Kategórie</h2><div class=chips>${cs.map(c=>`<button class="${sel.includes(c)?"on":""}" data-a=cat data-c="${esc(c)}">${ICON[c]||"🎯"} ${esc(c)}</button>`).join("")}</div></section>
- <button class=big data-a=start>Začať hru</button><button class="ghost" style="width:100%" data-a=edit>✏️ Vlastné otázky</button>`
+  applyLang();
+  const cs=cats(),sel=selCats();
+  $("#v").innerHTML=`${langSw("langbar")}<h1>${esc(t("title"))}</h1><p class=sub>${t("sub",{n:all().length})}</p>
+ <section><h2>${t("players")}</h2><div class=seg>${[1,2,3,4,5,6].map(n=>`<button class="${S.n==n?"on":""}" data-a=n data-v=${n}>${n}</button>`).join("")}</div>
+ <div class=names>${[...Array(S.n)].map((_,i)=>`<label style="--c:${COL[i]}"><span>${AV[i]}</span><input maxlength=12 data-i=${i} placeholder="${esc(t("player",{n:i+1}))}" value="${esc(S.names[i]||"")}"></label>`).join("")}</div></section>
+ <section><h2>${t("settings")}</h2>${avail().length<2?"":`<div class=lbl>${t("language")}</div>${langSw("seg")}`}${sg("rounds",[3,5,10,15],t("rounds"))}
+ <div class=lbl>${t("rules")}</div>${tg("timer",t("timer"))}${S.timer?sg("secs",[10,20,30,45],t("secs"))+`<div class=lbl></div>`+tg("timeBonus",t("timeBonus")):""}
+ ${tg("penalty",t("penalty"))}${tg("streak",t("streak"))}${tg("lifeline",t("lifeline"))}${tg("shuffle",t("shuffle"))}${tg("sound",t("sound"))}</section>
+ <section><h2>${t("categories")}</h2><div class=chips>${cs.map(c=>`<button class="${sel.includes(c)?"on":""}" data-a=cat data-c="${esc(c)}">${ICON[c]||"🎯"} ${esc(catName(c))}</button>`).join("")}</div></section>
+ <button class=big data-a=start>${t("start")}</button><button class="ghost" style="width:100%" data-a=edit>${t("custom")}</button>`
 }
 
 /* ŠTART HRY: vytvorí hráčov (skóre, séria, pomoc 50:50) a zoznam otázok z vybraných kategórií */
 function start(){
-  const cs=(S.cats&&S.cats.filter(c=>cats().includes(c)).length?S.cats:cats()).filter(c=>cats().includes(c));
-  G={pl:[...Array(S.n)].map((_,i)=>({n:(S.names[i]||"").trim()||"Hráč "+(i+1),e:AV[i],c:COL[i],s:0,st:0,ok:0,ll:S.lifeline?1:0})),
+  const cs=selCats();
+  G={pl:[...Array(S.n)].map((_,i)=>({n:(S.names[i]||"").trim()||t("player",{n:i+1}),e:AV[i],c:COL[i],s:0,st:0,ok:0,ll:S.lifeline?1:0})),
     pool:all().filter(q=>cs.includes(q.c)),cs,used:new Set(),t:0,tot:S.rounds*S.n};
   board()
 }
@@ -269,21 +463,23 @@ function bar(){
 /* TABUĽA VÝBERU: riadok = kategória, tlačidlá 1/2/3 = body. Malé číslo = zostávajúce otázky. */
 function board(){
   bar();const p=cur();
-  $("#v").innerHTML=`<div class=turn style="--c:${p.c}"><small>Kolo ${Math.floor(G.t/G.pl.length)+1} z ${S.rounds}</small><h2>${p.e} ${esc(p.n)}, vyber si otázku</h2></div>
- <div class=grid>${G.cs.map(c=>`<div class=cr><span class=cn>${ICON[c]||"🎯"} ${esc(c)}</span>${[1,2,3].map(x=>{const n=left(c,x);return `<button class=pt data-a=pick data-c="${esc(c)}" data-p=${x} ${n?"":"disabled"}>${x}<small>${n}</small></button>`}).join("")}</div>`).join("")}</div>
- <p class=hint>1 bod je ľahká otázka, 2 body stredná, 3 body ťažká. Malé číslo ukazuje, koľko otázok ešte zostáva.</p>`
+  $("#v").innerHTML=`<div class=turn style="--c:${p.c}"><small>${t("round",{a:Math.floor(G.t/G.pl.length)+1,b:S.rounds})}</small><h2>${t("pick",{e:p.e,name:esc(p.n)})}</h2></div>
+ <div class=grid>${G.cs.map(c=>`<div class=cr><span class=cn>${ICON[c]||"🎯"} ${esc(catName(c))}</span>${[1,2,3].map(x=>{const n=left(c,x);return `<button class=pt data-a=pick data-c="${esc(c)}" data-p=${x} ${n?"":"disabled"}>${x}<small>${n}</small></button>`}).join("")}</div>`).join("")}</div>
+ <p class=hint>${t("hint")}</p>`
 }
 
 /* OBRAZOVKA OTÁZKY: nadpis, časovač, 4 odpovede a tlačidlo 50:50 */
 function ask(){
   const {q,o,c,p}=G.q,pl=cur();
-  $("#v").innerHTML=`<div class=qh><span class=chip>${ICON[c]||"🎯"} ${esc(c)}</span><span class="chip pts">${p} ${p==1?"bod":"body"}</span></div>
+  $("#v").innerHTML=`<div class=qh><span class=chip>${ICON[c]||"🎯"} ${esc(catName(c))}</span><span class="chip pts">${p} ${pts(p)}</span></div>
  ${S.timer?`<div class=tb><i id=tf></i><b id=tn>${S.secs}</b></div>`:""}
  <h2 class=q>${esc(q.q)}</h2><div class=ans>${o.map((x,j)=>`<button data-a=ans data-i=${x.i}><kbd>${"ABCD"[j]}</kbd>${esc(x.t)}</button>`).join("")}</div>
- ${pl.ll?`<button class=ghost id=llb data-a=ll>✂️ 50:50 (zostáva ${pl.ll})</button>`:""}`;
+ ${pl.ll?`<button class=ghost id=llb data-a=ll>${t("ll",{n:pl.ll})}</button>`:""}`;
   G.q.t0=Date.now();
   if(S.timer)G.tm=setInterval(tick,100)
 }
+
+/* ČASOVAČ: každých 100 ms zúži lištu a pri nule vyhodnotí otázku ako nezodpovedanú */
 function tick(){
   const l=S.secs-(Date.now()-G.q.t0)/1000,f=$("#tf");
   if(!f)return;
@@ -307,16 +503,16 @@ function reply(i){
   $("#llb")&&$("#llb").remove();
   if(ok){
     gain=p;pl.st++;pl.ok++;
-    if(S.timer&&S.timeBonus&&el<S.secs/2){gain++;msg+=" ⚡ rýchlo +1"}
-    if(S.streak&&pl.st%3==0){gain++;msg+=" 🔥 séria +1"}
+    if(S.timer&&S.timeBonus&&el<S.secs/2){gain++;msg+=t("fast")}
+    if(S.streak&&pl.st%3==0){gain++;msg+=t("series")}
     good()
   }else{
     pl.st=0;
-    if(S.penalty){gain=-Math.min(pl.s,1);if(gain)msg+=" mínus bod"}
+    if(S.penalty){gain=-Math.min(pl.s,1);if(gain)msg+=t("minus")}
     bad()
   }
   pl.s+=gain;bar();
-  $("#v").insertAdjacentHTML("beforeend",`<div class="res ${ok?"g":"b"}"><b>${i<0?"⏰ Čas vypršal":ok?"Správne!":"Nesprávne"}</b>${gain>=0?"+":""}${gain} b${msg}<br><button data-a=next>Ďalej</button></div>`);
+  $("#v").insertAdjacentHTML("beforeend",`<div class="res ${ok?"g":"b"}"><b>${i<0?t("timeUp"):ok?t("correct"):t("wrong")}</b>${gain>=0?"+":""}${gain} ${pts(Math.abs(gain))}${msg}<br><button data-a=next>${t("next")}</button></div>`);
   G.nt=setTimeout(A.next,2600)
 }
 
@@ -335,9 +531,9 @@ function confetti(){
 function end(){
   stop();$("#pb").innerHTML="";
   const r=[...G.pl].sort((a,b)=>b.s-a.s),w=r.filter(p=>p.s==r[0].s);
-  $("#v").innerHTML=`<div class=end><div class=trophy>🏆</div><h1>${w.length>1?"Remíza!":esc(w[0].n)+" vyhráva!"}</h1>
- <ol class=rank>${r.map((p,i)=>`<li style="--c:${p.c}"><span>${i+1}.</span><b>${p.e} ${esc(p.n)}</b><small>${p.ok} správne</small><em>${p.s}</em></li>`).join("")}</ol>
- <div class=btns><button class=big data-a=start>Hrať znova</button></div><button class=ghost style="width:100%" data-a=home>Späť do nastavení</button></div>`;
+  $("#v").innerHTML=`<div class=end><div class=trophy>🏆</div><h1>${w.length>1?t("tie"):t("wins",{name:esc(w[0].n)})}</h1>
+ <ol class=rank>${r.map((p,i)=>`<li style="--c:${p.c}"><span>${i+1}.</span><b>${p.e} ${esc(p.n)}</b><small>${t("correctN",{n:p.ok})}</small><em>${p.s}</em></li>`).join("")}</ol>
+ <div class=btns><button class=big data-a=start>${t("again")}</button></div><button class=ghost style="width:100%" data-a=home>${t("back")}</button></div>`;
   confetti();beep(523,.15);setTimeout(()=>beep(784,.3),160)
 }
 
@@ -346,8 +542,10 @@ const A={
   n:b=>{S.n=+b.dataset.v;save();setup()},
   set:b=>{S[b.dataset.k]=+b.dataset.v;save();setup()},
   tg:b=>{S[b.dataset.k]=!S[b.dataset.k];save();setup()},
+  /* Zmena jazyka: uloží voľbu, načíta vlastné otázky daného jazyka a prekreslí nastavenia */
+  lang:b=>{S.lang=b.dataset.v;save();custom=loadCustom();setup()},
   cat:b=>{
-    let s=S.cats||cats();const c=b.dataset.c;
+    let s=selCats();const c=b.dataset.c;
     s=s.includes(c)?s.filter(x=>x!=c):[...s,c];
     if(!s.length)return;
     S.cats=s;save();setup()
@@ -358,7 +556,7 @@ const A={
     if(!l.length)return;
     const q=l[Math.random()*l.length|0];
     G.used.add(q);
-    let o=q.a.map((t,i)=>({t,i}));
+    let o=q.a.map((x,i)=>({t:x,i}));
     if(S.shuffle)o.sort(()=>Math.random()-.5);
     G.q={q,o,c,p};ask()
   },
@@ -374,30 +572,31 @@ const A={
     clearTimeout(G.nt);G.t++;
     G.pool.some(q=>!G.used.has(q))&&G.t<G.tot?board():end()
   },
-  /* VLASTNÉ OTÁZKY (okno): pridávanie z mobilu, uložené v pamäti prehliadača (nie v otazky.js) */
+  /* VLASTNÉ OTÁZKY (okno): pridávanie z mobilu, uložené v pamäti prehliadača osobitne pre každý jazyk */
   edit:()=>{
     $("#m").hidden=false;
-    $("#m").innerHTML=`<div class=mb><h2>Vlastné otázky</h2><div class=lbl>Pridaj otázku</div>
-  <input id=ec list=cl placeholder="Kategória"><datalist id=cl>${cats().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
-  <select id=ep><option value=1>1 bod (ľahká)<option value=2>2 body (stredná)<option value=3>3 body (ťažká)</select>
-  <input id=eq placeholder="Znenie otázky">${[0,1,2,3].map(i=>`<label class=ea><input type=radio name=ek value=${i} ${i?"":"checked"}><input id=e${i} placeholder="Odpoveď ${"ABCD"[i]}${i?"":" (označená kruhom je správna)"}"></label>`).join("")}
-  <button class=big data-a=add>Pridať otázku</button><h3>Import a export (JSON)</h3>
+    $("#m").innerHTML=`<div class=mb><h2>${t("cTitle")} ${LANGS.find(l=>l.code==S.lang).flag}</h2><div class=lbl>${t("cAdd")}</div>
+  <input id=ec list=cl placeholder="${esc(t("cCat"))}"><datalist id=cl>${cats().map(c=>`<option value="${esc(catName(c))}">`).join("")}</datalist>
+  <select id=ep><option value=1>${t("cDiff1")}<option value=2>${t("cDiff2")}<option value=3>${t("cDiff3")}</select>
+  <input id=eq placeholder="${esc(t("cQ"))}">${[0,1,2,3].map(i=>`<label class=ea><input type=radio name=ek value=${i} ${i?"":"checked"}><input id=e${i} placeholder="${esc(t("cAns",{l:"ABCD"[i]})+(i?"":t("cAnsOk")))}"></label>`).join("")}
+  <button class=big data-a=add>${t("cAddBtn")}</button><h3>${t("cIO")}</h3>
   <textarea id=ej rows=5>${esc(JSON.stringify(custom))}</textarea>
-  <div class=btns><button class=ghost data-a=savej>Uložiť JSON</button><button class=ghost data-a=close>Zavrieť</button></div><p id=em class=hint>Vlastných otázok: ${custom.length}</p></div>`
+  <div class=btns><button class=ghost data-a=savej>${t("cSave")}</button><button class=ghost data-a=close>${t("cClose")}</button></div><p id=em class=hint>${t("cCount",{n:custom.length})}</p></div>`
   },
   add:()=>{
     const v=id=>$(id).value.trim(),a=[0,1,2,3].map(i=>v("#e"+i)),c=v("#ec"),q=v("#eq");
-    if(!c||!q||a.some(x=>!x)){$("#em").textContent="Vyplň kategóriu, otázku aj všetky štyri odpovede.";return}
-    custom.push({c,p:+$("#ep").value,q,a,k:+document.querySelector("[name=ek]:checked").value});
-    sv("kviz_C",custom);A.edit();
-    $("#em").textContent="Pridané. Vlastných otázok: "+custom.length
+    if(!c||!q||a.some(x=>!x)){$("#em").textContent=t("cFill");return}
+    /* Ak názov sedí so známou kategóriou, uloží sa jej kód, aby sa spojila s ostatnými otázkami */
+    custom.push({c:catCode(c),p:+$("#ep").value,q,a,k:+document.querySelector("[name=ek]:checked").value});
+    sv("kviz_C_"+S.lang,custom);A.edit();
+    $("#em").textContent=t("cAdded",{n:custom.length})
   },
   savej:()=>{
     try{
       const j=JSON.parse($("#ej").value);
       if(!Array.isArray(j)||j.some(x=>!x.c||!x.q||!Array.isArray(x.a)||x.a.length!=4||!(x.p>=1&&x.p<=3)||!(x.k>=0&&x.k<4)))throw 0;
-      custom=j;sv("kviz_C",j);$("#em").textContent="Uložené. Vlastných otázok: "+j.length
-    }catch(e){$("#em").textContent="JSON nie je platný. Každá otázka potrebuje c, p (1 až 3), q, a (4 odpovede) a k (0 až 3)."}
+      custom=j;sv("kviz_C_"+S.lang,j);$("#em").textContent=t("cSaved",{n:j.length})
+    }catch(e){$("#em").textContent=t("cBad")}
   },
   close:()=>{$("#m").hidden=true;if(!G)setup()}
 };
