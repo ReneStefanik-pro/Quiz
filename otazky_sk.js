@@ -23,7 +23,9 @@
    3) Vlož to nižšie na miesto označené "VLOŽ SEM".
    ------------------------------------------------------------------ */
 
-const QUESTIONS = [
+window.QUESTIONS_DB = window.QUESTIONS_DB || {};
+
+window.QUESTIONS_DB.sk = [
     /* ╔══════════════════════════════════════════════════════════╗
        ║  ⬇⬇⬇  VLOŽ SEM SVOJE STARÉ / NOVÉ OTÁZKY  ⬇⬇⬇            ║
        ║  Vlož ich PRESNE pod tento rámik. Každá končí čiarkou.   ║
