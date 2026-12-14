@@ -1,18 +1,55 @@
-# Kvíz súboj
+# 🧠 KVÍZ SÚBOJ 🏆
+## Kto vie najviac? Rozhodne súboj!
 
-Webová vedomostná hra v prehliadači, v ktorej si hráči zmerajú sily v kvízových otázkach.
+Nie je to len obyčajný kvíz. Je to napínavá vedomostná hra, v ktorej sa stretávajú vedomosti, rýchlosť a zdravá súťaživosť!
 
-## Zahrať si
-[Spustiť hru](https://renestefanik-pro.github.io/Quiz/)
+👥 Vyzvi rodinu, kamarátov alebo spolužiakov a zisti, kto je skutočným majstrom vedomostí!
 
-![Ukážka hry Kvíz súboj](image1.png)
+<div align="center">
 
-## Ako sa hrá
-- [Doplň: napr. vyber režim / zadaj mená hráčov]
-- [Doplň: napr. odpovedaj na otázky v časovom limite]
-- [Doplň: napr. na konci sa vyhodnotí skóre a víťaz]
+# 🎮 [SPUSTIŤ HRU – ZAHRAŤ SI TERAZ](https://renestefanik-pro.github.io/Quiz/)
 
-## Čo som riešil
-- Strihanie a vyhodnocovanie otázok a odpovedí v prehliadači
-- Počítanie skóre a prehľadné zobrazenie priebehu súboja
-- Responzívne ovládanie pre mobil aj počítač
+**👉 https://renestefanik-pro.github.io/Quiz/**
+
+</div>
+
+---
+
+## 🎯 Zaži skutočný kvízový súboj!
+
+- 👥 **Až 6 hráčov** – súťažte proti sebe a sledujte svoje skóre.
+- 🇸🇰 🇬🇧 **Dva jazyky** – slovenská aj anglická verzia.
+- 🧠 **Zaujímavé kategórie** – geografia, história, veda, šport a zábava.
+- 🎲 **Tri úrovne náročnosti** – vyberaj otázky za 1, 2 alebo 3 body.
+- ⏱️ **Časový limit** – rozhoduje nielen vedomosť, ale aj rýchlosť.
+- ⚡ **Bonusové body** – odmeny za rýchle odpovede a správne série.
+- ✂️ **Pomoc 50:50** – keď potrebuješ záchranu.
+- ✏️ **Vlastné otázky** – vytvor si vlastný kvíz.
+- 🔊 **Zvukové efekty a animácie** – každá odpoveď má svoju atmosféru.
+- 🏆 **Záverečné skóre** – víťaz môže byť iba jeden!
+
+---
+
+## 📸 Pozri sa, ako vyzerá hra
+
+![Kvíz Súboj – ukážka 1](image1.png)
+
+![Kvíz Súboj – ukážka 2](image2.png)
+
+---
+
+## 🔥 Pripravený na výzvu?
+
+Otestuj svoje vedomosti, prekonaj súperov a získaj titul najlepšieho hráča!
+
+<div align="center">
+
+# 🏆 [ZAČNI HRAŤ TERAZ!](https://renestefanik-pro.github.io/Quiz/)
+
+**Jedna hra. Viac hráčov. Jeden víťaz.**
+
+</div>
+
+---
+
+**Autor hry:** René Štefánik
