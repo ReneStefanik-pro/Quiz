@@ -2,10 +2,10 @@
 
 Webová vedomostná hra v prehliadači, v ktorej si hráči zmerajú sily v kvízových otázkach.
 
-![Ukážka hry Kvíz súboj](preview.png)
-
 ## Zahrať si
 [Spustiť hru](https://renestefanik-pro.github.io/Quiz/)
+
+![Ukážka hry Kvíz súboj](image1.png)
 
 ## Ako sa hrá
 - [Doplň: napr. vyber režim / zadaj mená hráčov]
